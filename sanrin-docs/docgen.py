@@ -37,15 +37,18 @@ _ROW_RE = re.compile(r"<w:tr[ >].*?</w:tr>", re.S)
 _PLACEHOLDER_RE = re.compile(r"\{\{([^{}]+)\}\}")
 _PARCEL_KEYS = ("土地所在地", "地番", "地目", "地積", "持分", "固定資産税")
 _ITEM_KEYS = ("明細項目", "明細金額")
+_RISK_KEYS = ("リスク明細項目", "リスク明細金額")
 
 
-def _expand_rows(xml: str, marker: str, keys: tuple[str, ...], count: int, numbered: bool) -> str:
+def _expand_rows(
+    xml: str, marker: str, keys: tuple[str, ...], count: int, numbered: bool, drop_if_empty: bool = False
+) -> str:
     """見本行（変数名に 1 が付いた行）を、件数に合わせて増やす。"""
     rows = [m for m in _ROW_RE.finditer(xml) if marker in m.group(0)]
     if not rows:
         return xml
     proto = rows[0].group(0)
-    total = max(count, len(rows))
+    total = count if drop_if_empty else max(count, len(rows))
     new_rows = []
     for index in range(1, total + 1):
         row = proto
@@ -99,7 +102,9 @@ def find_template(template_name: str) -> Path:
     )
 
 
-def render(template_name: str, values: dict[str, str], parcel_count: int, item_count: int = 1) -> bytes:
+def render(
+    template_name: str, values: dict[str, str], parcel_count: int, item_count: int = 1, risk_count: int = 0
+) -> bytes:
     """テンプレートに値を差し込んだ .docx をバイト列で返す。"""
     source = find_template(template_name)
     out = io.BytesIO()
@@ -111,6 +116,7 @@ def render(template_name: str, values: dict[str, str], parcel_count: int, item_c
                 if "{{" in xml:
                     xml = _expand_parcel_rows(xml, parcel_count)
                     xml = _expand_rows(xml, "{{明細項目", _ITEM_KEYS, item_count, False)
+                    xml = _expand_rows(xml, "{{リスク明細項目", _RISK_KEYS, risk_count, False, drop_if_empty=True)
                     xml = _fill(xml, values)
                 data = xml.encode("utf-8")
             zout.writestr(item, data)
