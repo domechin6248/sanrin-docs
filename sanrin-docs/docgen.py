@@ -30,8 +30,8 @@ DOCUMENTS = {
     "05_請求書.docx": "請求書",
 }
 
-# 最初からはチェックを入れない書類（必要なお客様にだけ作る）
-OPTIONAL = {"08_前提登記のご案内.docx"}
+# 最初からチェックを入れておく書類（ほかは必要なときに選ぶ）
+DEFAULT_SELECTED = {"11_見積書.docx"}
 
 _ROW_RE = re.compile(r"<w:tr[ >].*?</w:tr>", re.S)
 _PLACEHOLDER_RE = re.compile(r"\{\{([^{}]+)\}\}")
